@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CityMove — Live Transit</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0D1B2A;
+    --navy-mid: #152235;
+    --navy-light: #1E3250;
+    --slate: #4A6080;
+    --slate-light: #6B85A3;
+    --amber: #F4A623;
+    --amber-dim: #C07A0A;
+    --live: #22C55E;
+    --live-dim: #16A34A;
+    --white: #F8F9FA;
+    --muted: #94A3B8;
+    --red: #EF4444;
+    --blue: #3B82F6;
+    --purple: #A855F7;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    background: var(--navy-mid);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 1.4rem;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: var(--amber);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+
+  .logo span { color: var(--amber); }
+
+  .header-center {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--navy-light);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px;
+    padding: 8px 18px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--live);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 8px; height: 8px;
+    background: var(--live);
+    border-radius: 50%;
+    animation: pulse-live 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse-live {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
+    50% { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+  }
+
+  .header-right { display: flex; align-items: center; gap: 12px; }
+
+  .time-display {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--white);
+    letter-spacing: 0.05em;
+  }
+
+  .weather-chip {
+    background: var(--navy-light);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  /* ── LAYOUT ── */
+  .dashboard {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    grid-template-rows: auto 1fr;
+    height: calc(100vh - 65px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    background: var(--navy-mid);
+    border-right: 1px solid rgba(255,255,255,0.07);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    grid-row: 1 / 3;
+  }
+
+  .sidebar-section {
+    padding: 20px 20px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .sidebar-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--slate-light);
+    margin-bottom: 14px;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--navy-light);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 10px 14px;
+    transition: border-color 0.2s;
+  }
+
+  .search-box:focus-within { border-color: var(--amber); }
+
+  .search-box input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--white);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    width: 100%;
+  }
+
+  .search-box input::placeholder { color: var(--slate-light); }
+
+  /* Route filters */
+  .route-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .route-filter-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+    user-select: none;
+  }
+
+  .route-filter-item:hover { background: var(--navy-light); }
+  .route-filter-item.active { background: rgba(244,166,35,0.12); }
+
+  .route-badge {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .route-info { flex: 1; }
+  .route-name { font-size: 0.88rem; font-weight: 500; }
+  .route-desc { font-size: 0.75rem; color: var(--muted); margin-top: 1px; }
+
+  .route-count {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--amber);
+  }
+
+  /* Stops list */
+  .stops-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+
+  .stops-list::-webkit-scrollbar { width: 4px; }
+  .stops-list::-webkit-scrollbar-track { background: transparent; }
+  .stops-list::-webkit-scrollbar-thumb { background: var(--slate); border-radius: 2px; }
+
+  .stop-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .stop-item:hover { opacity: 0.85; }
+  .stop-item:last-child { border-bottom: none; }
+
+  .stop-dot-col { display: flex; flex-direction: column; align-items: center; padding-top: 4px; }
+
+  .stop-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--slate);
+    background: var(--navy-mid);
+    flex-shrink: 0;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .stop-item.active .stop-dot { border-color: var(--amber); background: var(--amber); }
+
+  .stop-line {
+    width: 2px;
+    height: 24px;
+    background: rgba(255,255,255,0.08);
+    margin-top: 4px;
+  }
+
+  .stop-details { flex: 1; }
+  .stop-name { font-size: 0.87rem; font-weight: 500; }
+  .stop-meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  .stop-next {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--live);
+    text-align: right;
+  }
+
+  /* ── MAP AREA ── */
+  .map-area {
+    position: relative;
+    overflow: hidden;
+    background: #0A1520;
+  }
+
+  .map-canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Map overlay controls */
+  .map-controls {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .map-btn {
+    width: 38px; height: 38px;
+    background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.15s;
+    color: var(--white);
+  }
+
+  .map-btn:hover { background: var(--navy-light); }
+
+  /* Vehicle info popup */
+  .vehicle-popup {
+    position: absolute;
+    background: var(--navy-mid);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 14px 18px;
+    min-width: 200px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .vehicle-popup.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .popup-route {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .popup-vehicle { font-size: 0.88rem; font-weight: 500; }
+  .popup-eta { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  .popup-live { font-size: 0.75rem; color: var(--live); margin-top: 6px; display: flex; align-items: center; gap: 5px; }
+
+  /* ── DEPARTURE BOARD ── */
+  .departure-board {
+    background: var(--navy-mid);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding: 0 28px;
+    overflow: hidden;
+  }
+
+  .board-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .board-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--slate-light);
+  }
+
+  .board-station {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--amber);
+  }
+
+  .departures-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: rgba(255,255,255,0.04);
+  }
+
+  .departure-col-header {
+    padding: 8px 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--slate-light);
+    background: var(--navy-mid);
+  }
+
+  .departure-row {
+    display: contents;
+    cursor: pointer;
+  }
+
+  .departure-cell {
+    padding: 11px 12px;
+    font-size: 0.84rem;
+    background: var(--navy-mid);
+    transition: background 0.15s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .departure-row:hover .departure-cell { background: var(--navy-light); }
+
+  .dep-route {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.82rem;
+  }
+
+  .dep-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .dep-time {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .dep-time.on-time { color: var(--live); }
+  .dep-time.delayed { color: var(--red); }
+  .dep-time.arriving { color: var(--amber); animation: blink 1s step-end infinite; }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .dep-status {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    display: inline-block;
+    font-weight: 500;
+  }
+
+  .dep-status.on-time { background: rgba(34,197,94,0.15); color: var(--live); }
+  .dep-status.delayed { background: rgba(239,68,68,0.15); color: var(--red); }
+  .dep-status.arriving { background: rgba(244,166,35,0.2); color: var(--amber); }
+
+  /* ── STAT STRIP ── */
+  .stat-strip {
+    display: flex;
+    gap: 0;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    background: var(--navy);
+  }
+
+  .stat-item {
+    flex: 1;
+    padding: 10px 20px;
+    border-right: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .stat-item:last-child { border-right: none; }
+
+  .stat-icon { font-size: 1.1rem; }
+
+  .stat-val {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .stat-label { font-size: 0.72rem; color: var(--muted); }
+
+  /* ── ALERT BANNER ── */
+  .alert-banner {
+    background: rgba(244,166,35,0.1);
+    border-left: 3px solid var(--amber);
+    padding: 9px 20px;
+    font-size: 0.82rem;
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .dashboard { grid-template-columns: 1fr; grid-template-rows: auto 280px auto; }
+    .sidebar { grid-row: auto; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.07); max-height: 280px; }
+    .departures-grid { grid-template-columns: repeat(3,1fr); }
+    .header-center { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🚌</div>
+    City<span>Move</span>
+  </div>
+
+  <div class="header-center">
+    <div class="live-badge"><div class="live-dot"></div> Live</div>
+    &nbsp;·&nbsp; Millbrook City Transit &nbsp;·&nbsp; <span id="vehicle-count">14 vehicles active</span>
+  </div>
+
+  <div class="header-right">
+    <div class="weather-chip">☁️ 18°C · Overcast</div>
+    <div class="time-display" id="clock-display">--:--</div>
+  </div>
+</header>
+
+<!-- ── DASHBOARD ── -->
+<div class="dashboard">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Search stops & routes</div>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Stop name or route number…" id="stop-search">
+      </div>
+    </div>
+
+    <!-- Route filters -->
+    <div style="padding:14px 20px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+      <div class="sidebar-label">Routes</div>
+      <div style="display:flex; flex-direction:column; gap:6px; padding-bottom:14px;">
+        <div class="route-filter-item active" data-route="all">
+          <div class="route-badge" style="background:rgba(244,166,35,0.2); color:var(--amber);">ALL</div>
+          <div class="route-info">
+            <div class="route-name">All Routes</div>
+            <div class="route-desc">Show every active vehicle</div>
+          </div>
+          <div class="route-count">14</div>
+        </div>
+        <div class="route-filter-item" data-route="R1">
+          <div class="route-badge" style="background:rgba(59,130,246,0.2); color:#60A5FA;">R1</div>
+          <div class="route-info">
+            <div class="route-name">Central Loop</div>
+            <div class="route-desc">City Hall → Market → Station</div>
+          </div>
+          <div class="route-count">4</div>
+        </div>
+        <div class="route-filter-item" data-route="R2">
+          <div class="route-badge" style="background:rgba(168,85,247,0.2); color:#C084FC;">R2</div>
+          <div class="route-info">
+            <div class="route-name">East Express</div>
+            <div class="route-desc">University → Riverside → Mill</div>
+          </div>
+          <div class="route-count">3</div>
+        </div>
+        <div class="route-filter-item" data-route="R3">
+          <div class="route-badge" style="background:rgba(34,197,94,0.2); color:#4ADE80;">R3</div>
+          <div class="route-info">
+            <div class="route-name">North Hills</div>
+            <div class="route-desc">Pineview → Crestwood → Central</div>
+          </div>
+          <div class="route-count">4</div>
+        </div>
+        <div class="route-filter-item" data-route="R4">
+          <div class="route-badge" style="background:rgba(239,68,68,0.2); color:#F87171;">R4</div>
+          <div class="route-info">
+            <div class="route-name">South Connect</div>
+            <div class="route-desc">Airport → Southgate → Central</div>
+          </div>
+          <div class="route-count">3</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nearby stops -->
+    <div style="padding:14px 20px 0;">
+      <div class="sidebar-label">Nearby stops</div>
+    </div>
+    <div class="stops-list" id="stops-list">
+      <!-- generated by JS -->
+    </div>
+  </aside>
+
+  <!-- MAP -->
+  <div class="map-area">
+    <canvas class="map-canvas" id="map-canvas"></canvas>
+
+    <div class="map-controls">
+      <button class="map-btn" title="Zoom in" onclick="zoomMap(1.2)">＋</button>
+      <button class="map-btn" title="Zoom out" onclick="zoomMap(0.8)">－</button>
+      <button class="map-btn" title="Center map" onclick="centerMap()">⊙</button>
+      <button class="map-btn" title="Toggle satellite" id="layer-btn">🗺</button>
+    </div>
+
+    <!-- Vehicle popup -->
+    <div class="vehicle-popup" id="vehicle-popup">
+      <div class="popup-route" id="popup-route">Route R1 · Central Loop</div>
+      <div class="popup-vehicle" id="popup-vehicle">Bus #204</div>
+      <div class="popup-eta" id="popup-eta">Next stop: Market Square — 2 min</div>
+      <div class="popup-live"><div class="live-dot"></div> Live tracking active</div>
+    </div>
+  </div>
+
+  <!-- DEPARTURE BOARD -->
+  <div class="departure-board">
+    <div class="board-header">
+      <div class="board-title">Departures</div>
+      <div class="board-station" id="selected-stop-name">Central Station</div>
+    </div>
+
+    <!-- Alert -->
+    <div class="alert-banner" id="alert-banner">
+      ⚠️ <strong>Route R4 delay:</strong> 8–12 min delay near Airport Rd due to road works.
+    </div>
+
+    <!-- Board grid -->
+    <div class="departures-grid" id="departure-grid">
+      <div class="departure-col-header">Route</div>
+      <div class="departure-col-header">Destination</div>
+      <div class="departure-col-header">Departs</div>
+      <div class="departure-col-header">Status</div>
+      <!-- rows injected by JS -->
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-strip">
+      <div class="stat-item">
+        <div class="stat-icon">🚌</div>
+        <div>
+          <div class="stat-val" id="stat-active">14</div>
+          <div class="stat-label">Vehicles active</div>
+        </div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon">⏱</div>
+        <div>
+          <div class="stat-val" id="stat-ontime">86%</div>
+          <div class="stat-label">On-time rate</div>
+        </div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon">🛑</div>
+        <div>
+          <div class="stat-val">42</div>
+          <div class="stat-label">Stops served</div>
+        </div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon">👥</div>
+        <div>
+          <div class="stat-val" id="stat-riders">1,204</div>
+          <div class="stat-label">Riders today</div>
+        </div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-icon">📡</div>
+        <div>
+          <div class="stat-val" style="color:var(--live)">Live</div>
+          <div class="stat-label">GPS every 10s</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /dashboard -->
+
+<script>
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock-display').textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── NEARBY STOPS ──
+const stopsData = [
+  { name:'Central Station', meta:'Hub · R1, R2, R4', next:'2 min', active:true },
+  { name:'Market Square', meta:'R1, R3 · 3 stops', next:'5 min', active:false },
+  { name:'City Hall', meta:'R1 · 4 stops', next:'8 min', active:false },
+  { name:'University Gate', meta:'R2 · 2 stops', next:'11 min', active:false },
+  { name:'Riverside Park', meta:'R2, R3 · 5 stops', next:'14 min', active:false },
+  { name:'Pineview Estate', meta:'R3 · 6 stops', next:'18 min', active:false },
+  { name:'Airport Terminal', meta:'R4 · 7 stops', next:'22 min', active:false },
+  { name:'Southgate Mall', meta:'R4 · 8 stops', next:'26 min', active:false },
+];
+
+function renderStops() {
+  const list = document.getElementById('stops-list');
+  list.innerHTML = stopsData.map((s, i) => `
+    <div class="stop-item ${s.active?'active':''}" onclick="selectStop(${i})">
+      <div class="stop-dot-col">
+        <div class="stop-dot"></div>
+        ${i < stopsData.length-1 ? '<div class="stop-line"></div>':''}
+      </div>
+      <div class="stop-details">
+        <div class="stop-name">${s.name}</div>
+        <div class="stop-meta">${s.meta}</div>
+      </div>
+      <div class="stop-next">${s.next}</div>
+    </div>
+  `).join('');
+}
+renderStops();
+
+function selectStop(idx) {
+  stopsData.forEach((s,i) => s.active = i===idx);
+  renderStops();
+  document.getElementById('selected-stop-name').textContent = stopsData[idx].name;
+  renderDepartures();
+}
+
+// ── DEPARTURE BOARD ──
+const routeColors = { R1:'#60A5FA', R2:'#C084FC', R3:'#4ADE80', R4:'#F87171' };
+const routeNames = { R1:'Central Loop', R2:'East Express', R3:'North Hills', R4:'South Connect' };
+
+function makeDepTime(minutesAhead, delayed=false) {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + minutesAhead);
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  return `${h}:${m}`;
+}
+
+let departures = [
+  {route:'R1', dest:'Market Square', mins:2, status:'arriving'},
+  {route:'R2', dest:'University Gate', mins:6, status:'on-time'},
+  {route:'R3', dest:'North Crestwood', mins:9, status:'on-time'},
+  {route:'R4', dest:'Airport Terminal', mins:13, status:'delayed', delay:10},
+  {route:'R1', dest:'City Hall', mins:16, status:'on-time'},
+  {route:'R2', dest:'Riverside Park', mins:19, status:'on-time'},
+  {route:'R3', dest:'Pineview Estate', mins:24, status:'on-time'},
+  {route:'R4', dest:'Southgate Mall', mins:28, status:'delayed', delay:8},
+];
+
+function renderDepartures() {
+  const grid = document.getElementById('departure-grid');
+  const rows = departures.map(d => {
+    const t = makeDepTime(d.mins);
+    const sc = d.status==='arriving'?'arriving': d.status==='delayed'?'delayed':'on-time';
+    const sl = d.status==='arriving'?'Arriving': d.status==='delayed'?`+${d.delay||8} min`:'On Time';
+    return `
+      <div class="departure-row">
+        <div class="departure-cell">
+          <span class="dep-route">
+            <span class="dep-dot" style="background:${routeColors[d.route]}"></span>
+            ${d.route}
+          </span>
+        </div>
+        <div class="departure-cell">${d.dest}</div>
+        <div class="departure-cell"><span class="dep-time ${sc}">${t}</span></div>
+        <div class="departure-cell"><span class="dep-status ${sc}">${sl}</span></div>
+      </div>
+    `;
+  }).join('');
+
+  // keep headers, replace rows
+  const headers = `
+    <div class="departure-col-header">Route</div>
+    <div class="departure-col-header">Destination</div>
+    <div class="departure-col-header">Departs</div>
+    <div class="departure-col-header">Status</div>
+  `;
+  grid.innerHTML = headers + rows;
+}
+renderDepartures();
+setInterval(renderDepartures, 30000);
+
+// ── ROUTE FILTER INTERACTION ──
+document.querySelectorAll('.route-filter-item').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.route-filter-item').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+  });
+});
+
+// ── MAP CANVAS ──
+const canvas = document.getElementById('map-canvas');
+const ctx = canvas.getContext('2d');
+
+let mapScale = 1;
+let mapOffX = 0, mapOffY = 0;
+let hoveredVehicle = null;
+let animFrame = 0;
+
+// City grid / road network
+const roads = [
+  // Horizontal
+  {x1:0.05,y1:0.25, x2:0.95,y2:0.25, w:3},
+  {x1:0.05,y1:0.5, x2:0.95,y2:0.5, w:4},
+  {x1:0.05,y1:0.75, x2:0.95,y2:0.75, w:3},
+  {x1:0.1,y1:0.1, x2:0.9,y2:0.1, w:2},
+  {x1:0.1,y1:0.9, x2:0.9,y2:0.9, w:2},
+  // Vertical
+  {x1:0.2,y1:0.05, x2:0.2,y2:0.95, w:3},
+  {x1:0.5,y1:0.05, x2:0.5,y2:0.95, w:4},
+  {x1:0.8,y1:0.05, x2:0.8,y2:0.95, w:3},
+  {x1:0.1,y1:0.1, x2:0.1,y2:0.9, w:2},
+  {x1:0.9,y1:0.1, x2:0.9,y2:0.9, w:2},
+  // Diagonals/connectors
+  {x1:0.35,y1:0.05, x2:0.35,y2:0.95, w:2},
+  {x1:0.65,y1:0.05, x2:0.65,y2:0.95, w:2},
+  {x1:0.05,y1:0.38, x2:0.95,y2:0.38, w:2},
+  {x1:0.05,y1:0.62, x2:0.95,y2:0.62, w:2},
+];
+
+// Stops on the map
+const mapStops = [
+  {x:0.5, y:0.5, name:'Central Station', major:true},
+  {x:0.35, y:0.25, name:'Market Square', major:false},
+  {x:0.2, y:0.5, name:'City Hall', major:false},
+  {x:0.65, y:0.25, name:'University Gate', major:false},
+  {x:0.8, y:0.5, name:'Riverside Park', major:false},
+  {x:0.35, y:0.75, name:'Pineview Estate', major:false},
+  {x:0.8, y:0.75, name:'Airport Terminal', major:true},
+  {x:0.5, y:0.9, name:'Southgate Mall', major:false},
+  {x:0.2, y:0.25, name:'Crestwood', major:false},
+  {x:0.65, y:0.75, name:'Mill District', major:false},
+];
+
+// Vehicles moving along simplified paths
+const vehicles = [
+  {id:'R1-204', route:'R1', color:'#60A5FA', t:0.1, pathIdx:0, speed:0.0008, label:'204'},
+  {id:'R1-205', route:'R1', color:'#60A5FA', t:0.5, pathIdx:0, speed:0.0007, label:'205'},
+  {id:'R1-207', route:'R1', color:'#60A5FA', t:0.75, pathIdx:0, speed:0.0009, label:'207'},
+  {id:'R2-310', route:'R2', color:'#C084FC', t:0.15, pathIdx:1, speed:0.0006, label:'310'},
+  {id:'R2-311', route:'R2', color:'#C084FC', t:0.6, pathIdx:1, speed:0.0008, label:'311'},
+  {id:'R3-401', route:'R3', color:'#4ADE80', t:0.2, pathIdx:2, speed:0.0007, label:'401'},
+  {id:'R3-402', route:'R3', color:'#4ADE80', t:0.55, pathIdx:2, speed:0.0009, label:'402'},
+  {id:'R3-403', route:'R3', color:'#4ADE80', t:0.8, pathIdx:2, speed:0.0006, label:'403'},
+  {id:'R4-501', route:'R4', color:'#F87171', t:0.1, pathIdx:3, speed:0.0005, label:'501'},
+  {id:'R4-502', route:'R4', color:'#F87171', t:0.45, pathIdx:3, speed:0.0007, label:'502'},
+];
+
+// Paths for each route (normalized 0–1 coordinates)
+const routePaths = [
+  // R1: Central Loop - oval
+  (t) => ({
+    x: 0.5 + 0.3*Math.cos(t*Math.PI*2),
+    y: 0.5 + 0.2*Math.sin(t*Math.PI*2)
+  }),
+  // R2: East line
+  (t) => ({
+    x: 0.2 + t*0.6,
+    y: 0.25 + 0.25*Math.sin(t*Math.PI*2)
+  }),
+  // R3: North-South
+  (t) => ({
+    x: 0.35 + 0.25*Math.sin(t*Math.PI),
+    y: 0.1 + t*0.8
+  }),
+  // R4: South diagonal
+  (t) => ({
+    x: 0.8 - t*0.3 + 0.1*Math.sin(t*Math.PI*3),
+    y: 0.75 + 0.1*Math.cos(t*Math.PI*2)
+  }),
+];
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+}
+
+function px(nx) { return nx * canvas.width; }
+function py(ny) { return ny * canvas.height; }
+
+function drawMap() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Background – slightly textured navy
+  ctx.fillStyle = '#08111C';
+  ctx.fillRect(0,0,W,H);
+
+  // Grid dots (urban texture)
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for(let gx=0; gx<W; gx+=24) {
+    for(let gy=0; gy<H; gy+=24) {
+      ctx.beginPath();
+      ctx.arc(gx,gy,1,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Draw blocks (city parcels)
+  const blockAlpha = 0.06;
+  const blocks = [
+    [0.22,0.12,0.12,0.12],[0.36,0.12,0.12,0.12],[0.52,0.12,0.12,0.12],[0.66,0.12,0.12,0.12],
+    [0.22,0.27,0.12,0.1],[0.36,0.27,0.12,0.1],[0.52,0.27,0.12,0.1],[0.66,0.27,0.12,0.1],
+    [0.22,0.4,0.12,0.09],[0.36,0.4,0.12,0.09],[0.52,0.4,0.12,0.09],[0.66,0.4,0.12,0.09],
+    [0.22,0.52,0.12,0.09],[0.36,0.52,0.12,0.09],[0.52,0.52,0.12,0.09],[0.66,0.52,0.12,0.09],
+    [0.22,0.64,0.12,0.1],[0.36,0.64,0.12,0.1],[0.52,0.64,0.12,0.1],[0.66,0.64,0.12,0.1],
+    [0.22,0.77,0.12,0.12],[0.36,0.77,0.12,0.12],[0.52,0.77,0.12,0.12],[0.66,0.77,0.12,0.12],
+  ];
+  ctx.fillStyle = `rgba(30,50,80,${blockAlpha})`;
+  blocks.forEach(([bx,by,bw,bh]) => {
+    ctx.fillRect(px(bx),py(by),px(bw),py(bh));
+  });
+
+  // Roads
+  roads.forEach(r => {
+    ctx.beginPath();
+    ctx.moveTo(px(r.x1), py(r.y1));
+    ctx.lineTo(px(r.x2), py(r.y2));
+    ctx.strokeStyle = 'rgba(100,130,170,0.18)';
+    ctx.lineWidth = r.w;
+    ctx.stroke();
+  });
+
+  // Route paths (trails)
+  const routeTrailColors = ['rgba(96,165,250,0.25)', 'rgba(192,132,252,0.25)', 'rgba(74,222,128,0.25)', 'rgba(248,113,113,0.25)'];
+  routePaths.forEach((pathFn, ri) => {
+    ctx.beginPath();
+    for(let t=0; t<=1; t+=0.005) {
+      const pt = pathFn(t);
+      if(t===0) ctx.moveTo(px(pt.x), py(pt.y));
+      else ctx.lineTo(px(pt.x), py(pt.y));
+    }
+    ctx.strokeStyle = routeTrailColors[ri];
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6,4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // Stops
+  mapStops.forEach(s => {
+    const sx = px(s.x), sy = py(s.y);
+    const r = s.major ? 8 : 5;
+
+    ctx.beginPath();
+    ctx.arc(sx,sy,r+4,0,Math.PI*2);
+    ctx.fillStyle = 'rgba(244,166,35,0.08)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(sx,sy,r,0,Math.PI*2);
+    ctx.fillStyle = s.major ? '#1E3250' : '#152235';
+    ctx.fill();
+    ctx.strokeStyle = s.major ? '#F4A623' : '#4A6080';
+    ctx.lineWidth = s.major ? 2.5 : 1.5;
+    ctx.stroke();
+
+    if(s.major || W > 500) {
+      ctx.fillStyle = s.major ? '#F8F9FA' : '#94A3B8';
+      ctx.font = `${s.major?600:400} ${s.major?11:9}px 'Space Grotesk', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(s.name, sx, sy + r + 14);
+    }
+  });
+
+  // Vehicles
+  animFrame++;
+  vehicles.forEach(v => {
+    v.t = (v.t + v.speed) % 1;
+    const pt = routePaths[v.pathIdx](v.t);
+    const vx = px(pt.x), vy = py(pt.y);
+    const isHovered = hoveredVehicle === v.id;
+
+    // Glow
+    const pulse = 0.5 + 0.5*Math.sin(animFrame*0.08 + v.t*10);
+    ctx.beginPath();
+    ctx.arc(vx,vy, isHovered?20:14, 0, Math.PI*2);
+    const grad = ctx.createRadialGradient(vx,vy,0,vx,vy,isHovered?20:14);
+    grad.addColorStop(0, v.color.replace(')',`,${0.3+pulse*0.2})`).replace('rgb','rgba'));
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Vehicle circle
+    ctx.beginPath();
+    ctx.arc(vx,vy,isHovered?10:8,0,Math.PI*2);
+    ctx.fillStyle = v.color;
+    ctx.fill();
+    ctx.strokeStyle = '#0A1520';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Label
+    ctx.fillStyle = '#0A1520';
+    ctx.font = `700 7px 'Space Grotesk', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(v.route[1], vx, vy);
+    ctx.textBaseline = 'alphabetic';
+  });
+
+  requestAnimationFrame(drawMap);
+}
+
+// Hover detection
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  let found = null;
+  vehicles.forEach(v => {
+    const pt = routePaths[v.pathIdx](v.t);
+    const vx = px(pt.x), vy = py(pt.y);
+    if(Math.hypot(mx-vx, my-vy) < 14) found = v;
+  });
+
+  const popup = document.getElementById('vehicle-popup');
+  if(found) {
+    hoveredVehicle = found.id;
+    popup.style.left = `${e.clientX - rect.left + 16}px`;
+    popup.style.top = `${e.clientY - rect.top - 30}px`;
+    document.getElementById('popup-route').textContent = `Route ${found.route} · ${routeNames[found.route]}`;
+    document.getElementById('popup-route').style.color = found.color;
+    document.getElementById('popup-vehicle').textContent = `Bus #${found.label}`;
+    document.getElementById('popup-eta').textContent = 'Live GPS · Last updated just now';
+    popup.classList.add('visible');
+    canvas.style.cursor = 'pointer';
+  } else {
+    hoveredVehicle = null;
+    popup.classList.remove('visible');
+    canvas.style.cursor = 'default';
+  }
+});
+
+canvas.addEventListener('mouseleave', () => {
+  hoveredVehicle = null;
+  document.getElementById('vehicle-popup').classList.remove('visible');
+});
+
+// Map controls
+function zoomMap(factor) {
+  mapScale = Math.max(0.5, Math.min(3, mapScale * factor));
+}
+function centerMap() { mapScale = 1; mapOffX = 0; mapOffY = 0; }
+
+// Init
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+drawMap();
+
+// Rider counter animation
+let riderCount = 1204;
+setInterval(() => {
+  riderCount += Math.floor(Math.random()*3);
+  document.getElementById('stat-riders').textContent = riderCount.toLocaleString();
+}, 8000);
+
+// Stop search filter
+document.getElementById('stop-search').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  document.querySelectorAll('.stop-item').forEach((el,i) => {
+    const name = stopsData[i].name.toLowerCase();
+    el.style.display = name.includes(q) ? '' : 'none';
+  });
+});
+</script>
+</body>
+</html>
